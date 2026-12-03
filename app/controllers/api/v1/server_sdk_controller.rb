@@ -34,6 +34,14 @@ class Api::V1::ServerSdkController < Api::V1::ProjectsBaseController
     render json: { data: result[:data], next_cursor: result[:next_cursor] }, status: :ok
   end
 
+  # The installation-wide list of link sources, whole, for a warehouse to copy.
+  def tracking_sources
+    sources = TrackingSource.includes(:same_as).order(:name).map do |s|
+      { name: s.name, kind: s.effective_kind, same_as: s.same_as&.name, updated_at: s.updated_at }
+    end
+    render json: { data: sources }, status: :ok
+  end
+
   def link_details
     domain = @project.domain_for_project
 

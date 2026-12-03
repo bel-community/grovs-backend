@@ -13,7 +13,21 @@ class Api::V1::LinksController < Api::V1::ProjectsBaseController
 
   def current_project_links_v2
     result = LinkStatisticsQuery.new(params: params, project: @project, campaign_id: campaign_id_param).call
+    # The list shows each link's source by its kind and resolved name.
+    result[:links].each do |link|
+      source = TrackingSource.catalog.resolve(link["tracking_source"])
+      link.merge!("source_kind" => source.kind, "source_label" => source.label)
+    end
     render json: result, status: :ok
+  end
+
+  # Mediums and campaigns already used with a source in this project, most used first.
+  def tracking_values
+    domain = domain_for_current_project
+    return render_missing_domain unless domain
+
+    links = domain.links.where(sdk_generated: false, tracking_source: params.require(:source))
+    render json: { mediums: most_used(links, :tracking_medium), campaigns: most_used(links, :tracking_campaign) }
   end
 
   def links_by_ids
@@ -145,6 +159,10 @@ class Api::V1::LinksController < Api::V1::ProjectsBaseController
 
   def image_param
     params.permit(:image)[:image]
+  end
+
+  def most_used(links, column)
+    links.where.not(column => [nil, ""]).group(column).order(Arel.sql("COUNT(*) DESC"), column).limit(50).count.keys
   end
 
   def link_params

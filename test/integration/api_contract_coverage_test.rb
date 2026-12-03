@@ -86,6 +86,7 @@ class ApiContractCoverageTest < ActiveSupport::TestCase
     "Api::V1::LinksController#current_project_links_v2 400 response.oneOf[1].properties.traces",
     "Api::V1::LinksController#links_by_ids 200 response.properties.links.items.properties.data",
     "Api::V1::LinksController#links_by_ids 200 response.properties.links.items.properties.image",
+    "Api::V1::LinksController#tracking_values 400 response.properties.traces",
     "Api::V1::LinksController#update_link 200 response.properties.link.properties.data",
     "Api::V1::LinksController#update_link 200 response.properties.link.properties.image",
     "Api::V1::LinksController#update_link request.properties.android_custom_redirect",

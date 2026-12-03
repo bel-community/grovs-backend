@@ -4,7 +4,7 @@ require 'csv'
 
 module LinkMetricsHelper
 
-  def fetch_links_for_search_params(project_id, user_id, active, sdk, campaign_id_param)
+  def fetch_links_for_search_params(project_id, user_id, active, sdk, campaign_id_param, source_kinds: nil)
     project = Project.redis_find_by(:id, project_id)
     if project.nil?
       return nil
@@ -23,6 +23,7 @@ module LinkMetricsHelper
     links = links.where(active: active)
     links = links.where(sdk_generated: sdk)
     links = links.where(campaign_id: campaign_id_param) if campaign_id_param
+    links = TrackingSource.filter_links(links, source_kinds)
 
     links.order(created_at: :desc)
   end
