@@ -33,7 +33,6 @@ class Api::V1::TrackingSourcesController < Api::V1::ProjectsBaseController
 
   def destroy
     if @source.destroy
-      Current.tracking_source_catalog = nil
       head :no_content
     else
       render json: { error: @source.errors.full_messages.to_sentence }, status: :unprocessable_entity
@@ -44,7 +43,6 @@ class Api::V1::TrackingSourcesController < Api::V1::ProjectsBaseController
 
   def save_and_render(source, status)
     if source.save
-      Current.tracking_source_catalog = nil
       render json: { tracking_source: serialize(source.reload, links_counts_for(source)) }, status: status
     else
       render json: { error: source.errors.full_messages.to_sentence }, status: :unprocessable_entity
