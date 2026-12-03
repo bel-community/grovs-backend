@@ -59,9 +59,22 @@ class TrackingSourcesApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_match(/taken/, JSON.parse(response.body)["error"])
 
+    [{ kind: "marketing", same_as_id: @social.id }, { same_as_id: 0 }].each do |invalid|
+      post "#{API_PREFIX}/tracking_sources", params: { name: "ig-bel", **invalid }, headers: @admin_headers, as: :json
+      assert_response :unprocessable_entity
+    end
+
     TrackingSource.create!(name: "ig-bel", same_as: @social)
     delete "#{API_PREFIX}/tracking_sources/#{@social.id}", headers: @admin_headers
     assert_response :unprocessable_entity
+  end
+
+  test "an empty source on a link update clears it" do
+    link = links(:basic_link)
+    link.update!(tracking_source: "social")
+    patch "#{API_PREFIX}/projects/#{@project.id}/links/#{link.id}", params: { tracking_source: "" }, headers: @admin_headers
+    assert_response :ok
+    assert_nil link.reload.tracking_source
   end
 
   test "an admin deletes a source" do

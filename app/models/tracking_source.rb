@@ -10,8 +10,6 @@ class TrackingSource < ApplicationRecord
   has_many :equivalents, class_name: "TrackingSource", foreign_key: :same_as_id,
                          inverse_of: :same_as, dependent: :restrict_with_error
 
-  normalizes :name, with: ->(name) { name.strip }
-
   validates :name, presence: true, uniqueness: true, length: { maximum: 255 }
   validates :kind, inclusion: { in: KINDS }, allow_nil: true
   validate :kind_or_same_as
@@ -73,7 +71,8 @@ class TrackingSource < ApplicationRecord
   end
 
   def same_as_is_a_canonical_source
-    return unless same_as
+    return unless same_as_id
+    return errors.add(:same_as, "does not exist") unless same_as
 
     errors.add(:same_as, "can't be itself") if same_as_id == id
     errors.add(:same_as, "is the same as another source") if same_as.same_as_id.present?

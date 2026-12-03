@@ -70,8 +70,8 @@ class Api::V1::TrackingSourcesController < Api::V1::ProjectsBaseController
   def source_params
     permitted = params.permit(:name, :kind, :same_as_id)
     # Choosing a kind clears same_as and vice versa, so one PATCH switches between them.
-    permitted[:same_as_id] = nil if permitted.key?(:kind) && permitted[:kind].present?
-    permitted[:kind] = nil if permitted[:same_as_id].present?
+    permitted[:same_as_id] = nil if permitted[:kind].present? && permitted[:same_as_id].blank?
+    permitted[:kind] = nil if permitted[:same_as_id].present? && permitted[:kind].blank?
     permitted
   end
 

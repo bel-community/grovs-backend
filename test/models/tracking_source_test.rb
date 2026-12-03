@@ -31,8 +31,8 @@ class TrackingSourceTest < ActiveSupport::TestCase
     assert TrackingSource.exists?(@social.id)
   end
 
-  test "names are unique and trimmed" do
-    assert_equal "paid", TrackingSource.create!(name: " paid ", kind: "marketing").name
+  test "names are unique and kept exactly as links write them" do
+    assert_equal "paid ", TrackingSource.create!(name: "paid ", kind: "marketing").name
     assert_not TrackingSource.new(name: "social", kind: "test").valid?
   end
 

@@ -166,9 +166,14 @@ class Api::V1::LinksController < Api::V1::ProjectsBaseController
   end
 
   def link_params
-    params.permit(:show_preview_ios, :show_preview_android, :copy_to_clipboard_ios, :copy_to_clipboard_android,
+    permitted = params.permit(:show_preview_ios, :show_preview_android, :copy_to_clipboard_ios, :copy_to_clipboard_android,
 :name, :title, :subtitle, :path, :image_url, :ads_platform, :tracking_campaign,
 :tracking_medium, :tracking_source)
+    # The dashboard clears a tracking value by sending it empty.
+    %i[tracking_campaign tracking_medium tracking_source].each do |key|
+      permitted[key] = permitted[key].presence if permitted.key?(key)
+    end
+    permitted
   end
 
   def tags_param
