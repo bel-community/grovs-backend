@@ -23,7 +23,8 @@ class ExportLinkDataJob
       current_user.id,
       active,
       sdk,
-      campaign_id_param
+      campaign_id_param,
+      source_kinds: safe_params["source_kinds"]
     )
     return if links.nil? # user lost access or project has no domain
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -976,6 +976,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_120000) do
     t.index ["project_id", "original_transaction_id"], name: "idx_subscription_states_project_orig_txn", unique: true
   end
 
+  create_table "tracking_sources", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "kind"
+    t.string "name", null: false
+    t.bigint "same_as_id"
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_tracking_sources_on_name", unique: true
+    t.index ["same_as_id"], name: "index_tracking_sources_on_same_as_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.integer "consumed_timestep"
     t.datetime "created_at", null: false
@@ -1127,6 +1137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_120000) do
   add_foreign_key "stripe_subscriptions", "instances"
   add_foreign_key "stripe_subscriptions", "stripe_payment_intents"
   add_foreign_key "subscription_states", "projects", on_delete: :cascade
+  add_foreign_key "tracking_sources", "tracking_sources", column: "same_as_id"
   add_foreign_key "visitor_last_visits", "links"
   add_foreign_key "visitor_last_visits", "projects"
   add_foreign_key "visitor_last_visits", "visitors"

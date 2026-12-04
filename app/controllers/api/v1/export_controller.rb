@@ -19,7 +19,8 @@ class Api::V1::ExportController < Api::V1::ProjectsBaseController
       "sdk" => ActiveModel::Type::Boolean.new.cast(params[:sdk]),
       "start_date" => params[:start_date].presence,
       "end_date" => params[:end_date].presence,
-      "campaign_id" => campaign_id
+      "campaign_id" => campaign_id,
+      "source_kinds" => Array(params[:source_kinds]).presence
     }.compact
 
     # Queue the job

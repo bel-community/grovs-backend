@@ -30,7 +30,8 @@ module ApiContracts # rubocop:disable Metrics/ModuleLength
     "platforms" => ARRAY_OR_NULL,
     "app_versions" => ARRAY_OR_NULL,
     "build_versions" => ARRAY_OR_NULL,
-    "event_type" => STRING_OR_NULL
+    "event_type" => STRING_OR_NULL,
+    "source_kinds" => ARRAY_OR_NULL
   ).freeze
 
   SEARCH_REQUEST = strict_object(required: [], properties: SEARCH_FILTERS)
@@ -244,9 +245,11 @@ module ApiContracts # rubocop:disable Metrics/ModuleLength
 
   LINK_STAT_TOTAL_FIELDS = %w[views opens installs reinstalls time_spent reactivations app_opens user_referred revenue].map { |f| "total_#{f}" }.freeze
   SEARCH_V2_LINK_RESPONSE = strict_object(
-    required: SLIM_LINK_RESPONSE.fetch("required") + LINK_STAT_TOTAL_FIELDS,
+    required: SLIM_LINK_RESPONSE.fetch("required") + LINK_STAT_TOTAL_FIELDS + %w[source_kind source_label],
     properties: SLIM_LINK_RESPONSE.fetch("properties").merge(
-      LINK_STAT_TOTAL_FIELDS.index_with { { "type" => "integer" } }
+      LINK_STAT_TOTAL_FIELDS.index_with { { "type" => "integer" } },
+      "source_kind" => { "type" => "string", "enum" => %w[marketing product test unclassified] },
+      "source_label" => STRING_OR_NULL
     )
   )
   SEARCH_V2_LINKS_RESPONSE = strict_object(
@@ -973,6 +976,42 @@ properties: { "platform" => STRING, "variation" => STRING, "appstore" => BOOL, "
   register "Api::V1::LinksController#is_path_available", request: strict_object(required: %w[path], properties: { "path" => STRING }), responses: { 200 => AVAILABLE_RESPONSE, 401 => AUTH_ERROR, 403 => ERROR }
   register "Api::V1::LinksController#generate_path", request: NO_PARAMS, responses: { 200 => GENERATED_PATH_RESPONSE, 401 => AUTH_ERROR, 403 => ERROR }
   register "Api::V1::LinksController#links_by_ids", request: strict_object(required: %w[ids], properties: { "ids" => ARRAY }), responses: { 200 => LINKS_ENVELOPE, 401 => AUTH_ERROR, 403 => ERROR }
+  register "Api::V1::LinksController#tracking_values",
+           request: strict_object(required: %w[source], properties: { "source" => STRING }),
+           responses: { 200 => strict_object(required: %w[mediums campaigns],
+                                             properties: { "mediums" => ARRAY, "campaigns" => ARRAY }),
+                        400 => RAILS_EXCEPTION_RESPONSE, 401 => AUTH_ERROR, 403 => ERROR, 404 => ERROR }
+
+  # Tracking sources
+  tracking_source_response = strict_object(
+    required: %w[id name kind same_as_id same_as_name effective_kind links_count],
+    properties: {
+      "id" => ID, "name" => STRING, "kind" => STRING_OR_NULL, "same_as_id" => INTEGER_OR_NULL,
+      "same_as_name" => STRING_OR_NULL, "effective_kind" => STRING, "links_count" => { "type" => "integer" }
+    }
+  )
+  tracking_source_envelope = strict_object(required: %w[tracking_source], properties: { "tracking_source" => tracking_source_response })
+  tracking_source_request = strict_object(
+    required: [],
+    properties: { "name" => STRING, "kind" => STRING_OR_NULL, "same_as_id" => { "type" => %w[integer string null] },
+                  "source_id" => { "type" => %w[integer string] } }
+  )
+  register "Api::V1::TrackingSourcesController#index", request: NO_PARAMS,
+           responses: { 200 => strict_object(
+             required: %w[tracking_sources unclassified],
+             properties: {
+               "tracking_sources" => { "type" => "array", "items" => tracking_source_response },
+               "unclassified" => { "type" => "array", "items" => strict_object(
+                 required: %w[name links_count], properties: { "name" => STRING, "links_count" => { "type" => "integer" } }
+               ) }
+             }
+           ), 401 => AUTH_ERROR, 403 => ERROR }
+  register "Api::V1::TrackingSourcesController#create", request: tracking_source_request,
+           responses: { 201 => tracking_source_envelope, 401 => AUTH_ERROR, 403 => ERROR, 422 => ERROR }
+  register "Api::V1::TrackingSourcesController#update", request: tracking_source_request,
+           responses: { 200 => tracking_source_envelope, 401 => AUTH_ERROR, 403 => ERROR, 404 => ERROR, 422 => ERROR }
+  register "Api::V1::TrackingSourcesController#destroy", request: tracking_source_request,
+           responses: { 204 => NON_JSON_RESPONSE, 401 => AUTH_ERROR, 403 => ERROR, 404 => ERROR, 422 => ERROR }
 
   register "Api::V1::DashboardController#metrics_overview", request: SEARCH_REQUEST, responses: { 200 => strict_object(required: %w[metrics], properties: { "metrics" => DASHBOARD_METRICS_RESPONSE }), 401 => AUTH_ERROR, 403 => ERROR, 422 => CODED_UNAVAILABLE, 503 => CODED_UNAVAILABLE }
   register "Api::V1::DashboardController#links_views", request: SEARCH_REQUEST, responses: { 200 => strict_object(required: %w[metrics], properties: { "metrics" => DATE_NUMBER_MAP_RESPONSE }), 401 => AUTH_ERROR, 403 => ERROR, 410 => CODED_UNAVAILABLE }

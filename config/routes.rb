@@ -135,6 +135,13 @@ Rails.application.routes.draw do
         patch 'projects/:id/links/:link_id', to: "links#update_link"
         delete 'projects/:id/links/:link_id', to: "links#remove_link"
         get 'projects/:id/links/random_path', to: "links#generate_path"
+        get 'projects/:id/links/tracking_values', to: "links#tracking_values"
+
+        # Tracking sources: one list for the whole installation
+        get 'tracking_sources', to: "tracking_sources#index"
+        post 'tracking_sources', to: "tracking_sources#create"
+        patch 'tracking_sources/:source_id', to: "tracking_sources#update"
+        delete 'tracking_sources/:source_id', to: "tracking_sources#destroy"
 
         # Campaigns
         post 'projects/:id/campaigns', to: "campaigns#create"
@@ -361,6 +368,7 @@ Rails.application.routes.draw do
         get 'sdk/metrics_for_link/:path', to: 'server_sdk#metrics_for_link'
         get 'sdk/metrics_for_project', to: 'server_sdk#metrics_for_project'
         get 'sdk/events', to: 'server_sdk#events'
+        get 'sdk/tracking_sources', to: 'server_sdk#tracking_sources'
 
       end
     end

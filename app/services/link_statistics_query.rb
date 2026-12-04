@@ -135,6 +135,8 @@ class LinkStatisticsQuery
     # `active` is nullable in Postgres and a nil filter there means IS NULL, which a UInt8
     # dimension column cannot express — fall back rather than silently widen the population.
     return nil if active.nil?
+    # The ClickHouse link dimensions carry no source: a source filter takes the id-list path.
+    return nil if source_kinds.present?
 
     # nil limit = no LIMIT clause: `all` must size itself from CH's count, not Postgres'.
     per = all ? nil : per_page
@@ -254,7 +256,7 @@ class LinkStatisticsQuery
         t: sanitized_term
       )
     end
-    query
+    TrackingSource.filter_links(query, source_kinds)
   end
 
   # Link-column sort only (metric sorts never reach here). Falls back to created_at DESC.
@@ -412,7 +414,7 @@ class LinkStatisticsQuery
       )
     end
 
-    query
+    TrackingSource.filter_links(query, source_kinds)
       .group("links.id")
       .select(select_fields)
   end
@@ -463,6 +465,7 @@ class LinkStatisticsQuery
   def platform     = params[:platform].presence
   def ads_platform = params[:ads_platform].presence
   def all          = ActiveModel::Type::Boolean.new.cast(params[:all])
+  def source_kinds = Array(params[:source_kinds]).presence
 
   def sdk_filter
     return nil unless params.key?(:sdk)

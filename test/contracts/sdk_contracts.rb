@@ -468,6 +468,16 @@ module ApiContracts
            request: NO_PARAMS,
            responses: { 200 => METRICS_RESPONSE, 404 => ERROR, **SERVER_SDK_AUTH_FAILURES }
 
+  register "Api::V1::ServerSdkController#tracking_sources",
+           request: NO_PARAMS,
+           responses: { 200 => strict_object(
+             required: %w[data],
+             properties: { "data" => { "type" => "array", "items" => strict_object(
+               required: %w[name kind same_as updated_at],
+               properties: { "name" => STRING, "kind" => STRING, "same_as" => STRING_OR_NULL, "updated_at" => STRING }
+             ) } }
+           ), **SERVER_SDK_AUTH_FAILURES }
+
   register "Api::V1::ServerSdkController#metrics_for_project",
            request: NO_PARAMS,
            responses: { 200 => METRICS_ARRAY_RESPONSE, **SERVER_SDK_AUTH_FAILURES }
